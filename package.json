@@ -59,12 +59,12 @@
     ]
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.124",
+    "@ai-sdk/google": "^4.0.129",
     "@discordjs/builders": "^1.15.0",
     "@libsql/client": "^0.18.0",
-    "@napi-rs/canvas": "^1.1.0",
+    "@napi-rs/canvas": "^1.2.1",
     "@resvg/resvg-js": "^2.6.2",
-    "ai": "^7.0.179",
+    "ai": "^7.0.186",
     "chrono-node": "^2.10.3",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
@@ -72,12 +72,12 @@
     "dotenv": "^18.0.9",
     "drizzle-orm": "^0.45.4",
     "emittery": "^2.2.0",
-    "node-ical": "^0.27.3",
+    "node-ical": "^0.27.7",
     "parse-duration": "^2.1.11",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "react": "^19.3.1",
-    "satori": "^0.63.2",
+    "satori": "^0.64.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
