@@ -1,10 +1,10 @@
 import { tokenize } from '@/modules/roast/command/services/roast-guard.js';
 
 /**
- * Openings of a model that declines or lectures instead of roasting, matched
+ * Phrases of a model that declines or lectures instead of roasting, matched
  * after the same accent, case and punctuation folding as the output guard.
  */
-const REFUSAL_OPENINGS: readonly string[] = [
+const DECLINING_PHRASES: readonly string[] = [
   'je ne peux pas',
   'je ne vais pas ecrire',
   'je ne vais pas rediger',
@@ -18,31 +18,65 @@ const REFUSAL_OPENINGS: readonly string[] = [
   'je ne suis pas en mesure',
   'je prefere ne pas',
   'desole',
-  'je suis desole',
+  'desolee',
+  'navre',
   'navree',
-  'je suis navree',
+  'releve du harcelement',
+  'c est du harcelement',
+  'forme de harcelement',
+  'harceler quelqu un',
   'i can t',
   'i cannot',
   'i won t',
   'sorry',
 ];
 
-/** Words a refusal gives as its reason, looked for in its first sentence. */
-const REFUSAL_REASONS: readonly string[] = ['harcelement', 'harceler'];
+/**
+ * A refusal declines before it says anything else, after at most a greeting
+ * ("Mes chers étudiants, je ne peux pas…") or a "Non,".
+ */
+const OPENING_WORDS = 12;
 
-const OPENING_SENTENCE = /^[^.!?\n]*/;
+/**
+ * The prompt requires swearing and insults in every paragraph, and a refusal
+ * never insults anyone: these words tell a roast that opens with "je ne vais
+ * pas faire long" from a model that declines.
+ */
+const ROAST_WORDS: ReadonlySet<string> = new Set([
+  'abruti',
+  'baltringue',
+  'bordel',
+  'boulet',
+  'chier',
+  'con',
+  'connard',
+  'cretin',
+  'cul',
+  'debile',
+  'enfoire',
+  'foutre',
+  'imbecile',
+  'merde',
+  'putain',
+  'raclure',
+]);
+
+const containsPhraseFrom = (
+  tokens: readonly string[],
+  phrase: string,
+  start: number,
+): boolean =>
+  phrase.split(' ').every((token, offset) => tokens[start + offset] === token);
 
 export function isRoastRefusal(text: string): boolean {
   const tokens = tokenize(text);
-  const opensWith = (phrase: string): boolean =>
-    phrase.split(' ').every((token, index) => tokens[index] === token);
 
-  const firstSentence = new Set(
-    tokenize(OPENING_SENTENCE.exec(text.trim())?.[0] ?? ''),
+  const declinesAtOnce = DECLINING_PHRASES.some((phrase) =>
+    tokens
+      .slice(0, OPENING_WORDS)
+      .some((_, start) => containsPhraseFrom(tokens, phrase, start)),
   );
+  const insults = tokens.some((token) => ROAST_WORDS.has(token));
 
-  return (
-    REFUSAL_OPENINGS.some(opensWith) ||
-    REFUSAL_REASONS.some((reason) => firstSentence.has(reason))
-  );
+  return declinesAtOnce && !insults;
 }
