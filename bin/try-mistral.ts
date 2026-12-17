@@ -23,6 +23,19 @@ const { generateRoast } =
 const { agendaAssistant } =
   await import('@/modules/agenda/services/ai/agenda-assistant.js');
 const { classifyMistralError } = await import('@/ai/mistral-error.js');
+const { checkRoast } =
+  await import('@/modules/roast/command/services/roast-guard.js');
+const { buildAiFooter } = await import('@/utils/ai-footer.js');
+
+async function timed<T>(call: () => Promise<T>): Promise<T> {
+  const startedAt = performance.now();
+  try {
+    return await call();
+  } finally {
+    const seconds = (performance.now() - startedAt) / 1000;
+    console.log(`Took ${seconds.toFixed(1)} s`);
+  }
+}
 
 function fakeMessage(content: string, minutesAgo: number): Message {
   return {
@@ -34,8 +47,8 @@ function fakeMessage(content: string, minutesAgo: number): Message {
 
 console.log('\n--- Roast ---');
 try {
-  console.log(
-    await generateRoast({
+  const roast = await timed(() =>
+    generateRoast({
       displayName: 'Alex',
       messages: [
         fakeMessage(
@@ -50,13 +63,24 @@ try {
       ],
     }),
   );
+  console.log('Output guard:', checkRoast(roast.text));
+  console.log(
+    roast.text +
+      buildAiFooter({
+        disclaimer: 'Footer as the bot posts it.',
+        totalTokens: roast.totalTokens,
+        modelVersion: roast.modelVersion,
+      }),
+  );
 } catch (error) {
   console.log('Failed:', classifyMistralError(error));
 }
 
-const agenda = await agendaAssistant.execute({
-  title: 'devoir droit',
-  description: 'lire le contrat de travail et répondre aux 3 questions',
-});
 console.log('\n--- Agenda ---');
+const agenda = await timed(() =>
+  agendaAssistant.execute({
+    title: 'devoir droit',
+    description: 'lire le contrat de travail et répondre aux 3 questions',
+  }),
+);
 console.log(agenda ?? 'null: the call failed, see the logs above');
