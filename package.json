@@ -59,7 +59,6 @@
     ]
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.124",
     "@ai-sdk/mistral": "^4.0.101",
     "@discordjs/builders": "^1.15.0",
     "@libsql/client": "^0.18.0",
