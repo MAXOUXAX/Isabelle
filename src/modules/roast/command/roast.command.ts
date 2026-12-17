@@ -113,7 +113,12 @@ export class RoastCommand implements IsabelleCommand {
         );
         if (roastResult.text) {
           logger.warn(
-            { roastResult, targetId: user.id, guildId },
+            {
+              textLength: roastResult.text.length,
+              modelVersion: roastResult.modelVersion,
+              targetId: user.id,
+              guildId,
+            },
             'Model refused to roast, nothing posted and no quota used',
           );
         } else {
