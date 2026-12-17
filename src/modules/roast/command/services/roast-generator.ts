@@ -47,7 +47,9 @@ export async function generateRoast({
     prompt:
       `La liste des messages récents de l'utilisateur cible, ${displayName} :\n` +
       preparedMessages,
-    // The Conversations API only offers 'none' or 'high' on Large 4.
+    // 'medium' is accepted by the API, but Large 4 then refused the roast prompt
+    // 3 times out of 3 (2026-12-17). The SDK would also silently send 'high'
+    // for it on this endpoint, as it only knows 'none' and 'high' there.
     reasoning: 'high',
   });
 
