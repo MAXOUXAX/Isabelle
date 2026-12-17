@@ -26,30 +26,18 @@ export const loggingMiddleware: LanguageModelMiddleware = {
 
     const result = await doGenerate();
 
-    const firstContent = result.content.at(0);
-    const contentText =
-      firstContent &&
-      'text' in firstContent &&
-      typeof firstContent.text === 'string'
-        ? firstContent.text.slice(0, MAX_CONTENT_LOG_LENGTH) + '...'
-        : undefined;
+    // Reasoning models put their thinking first, so look for the answer itself.
+    const firstText = result.content.find((part) => part.type === 'text');
 
     const usefulResults = {
       content: {
-        type: firstContent?.type,
-        text: contentText,
+        types: result.content.map((part) => part.type),
+        text: firstText?.text.slice(0, MAX_CONTENT_LOG_LENGTH),
       },
       usage: result.usage,
       warnings: result.warnings,
       providerMetadata: result.providerMetadata,
-      body: {
-        modelVersion:
-          result.response?.body &&
-          typeof result.response.body === 'object' &&
-          'modelVersion' in result.response.body
-            ? result.response.body.modelVersion
-            : undefined,
-      },
+      modelId: result.response?.modelId,
     };
 
     logger.info({ usefulResults }, `Generated response:`);
