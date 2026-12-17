@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 process.env.DISCORD_TOKEN = 'test-token';
 process.env.DISCORD_CLIENT_ID = 'test-client-id';
 process.env.SCHEDULE_URL = 'https://example.test/schedule.ics';
-process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'test-api-key';
+process.env.MISTRAL_API_KEY = 'test-api-key';
 
 const {
   calculateDynamicFireChance,

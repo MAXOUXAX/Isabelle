@@ -1,3 +1,7 @@
+import {
+  classifyMistralError,
+  type MistralFailureKind,
+} from '@/ai/mistral-error.js';
 import { environment } from '@/utils/environment.js';
 import { createLogger } from '@/utils/logger.js';
 import { ChatInputCommandInteraction, MessageFlags } from 'discord.js';
@@ -11,52 +15,17 @@ interface HandleRoastErrorOptions {
   error?: unknown;
 }
 
-function extractErrorDetails(error: unknown): string | null {
-  if (!error || typeof error !== 'object') {
-    return null;
-  }
-
-  // Check for API error in the error object structure
-  // Error structure: error.cause?.data?.error or error.data?.error
-  let apiError: { code?: number; message?: string; status?: string } | null =
-    null;
-
-  if ('cause' in error && error.cause && typeof error.cause === 'object') {
-    if ('data' in error.cause && error.cause.data) {
-      const data = error.cause.data as Record<string, unknown>;
-      if ('error' in data && data.error && typeof data.error === 'object') {
-        apiError = data.error;
-      }
-    }
-  }
-
-  if (
-    !apiError &&
-    'data' in error &&
-    error.data &&
-    typeof error.data === 'object'
-  ) {
-    const data = error.data as Record<string, unknown>;
-    if ('error' in data && data.error && typeof data.error === 'object') {
-      apiError = data.error;
-    }
-  }
-
-  if (apiError?.message) {
-    const parts: string[] = [];
-    if (apiError.code) parts.push(`Code ${apiError.code.toString()}`);
-    if (apiError.status) parts.push(apiError.status);
-    if (apiError.message) parts.push(apiError.message);
-    return parts.join(' - ');
-  }
-
-  // Check for standard error message
-  if ('message' in error && typeof error.message === 'string') {
-    return error.message;
-  }
-
-  return null;
-}
+const MESSAGE_BY_FAILURE: Record<MistralFailureKind, string | null> = {
+  'invalid-key':
+    "Impossible de générer ce roast : la clé d'accès à l'IA n'est plus valide. Préviens un administrateur.",
+  'allowance-exhausted':
+    "Impossible de générer ce roast : le crédit d'IA d'Isabelle est épuisé. Préviens un administrateur.",
+  'rate-limited':
+    'Trop de roasts demandés en même temps. Réessaie dans une minute.',
+  unavailable:
+    "Le service d'IA est indisponible pour le moment. Réessaie dans quelques instants.",
+  unknown: null,
+};
 
 export async function handleRoastError({
   interaction,
@@ -65,24 +34,12 @@ export async function handleRoastError({
   error,
 }: HandleRoastErrorOptions): Promise<void> {
   try {
-    let contentToSend = fallbackContent;
+    const failure = error ? classifyMistralError(error) : null;
+    let contentToSend =
+      (failure && MESSAGE_BY_FAILURE[failure.kind]) ?? fallbackContent;
 
-    // In development or if we can extract useful error info, append debug details
-    const errorDetails = error ? extractErrorDetails(error) : null;
-    if (errorDetails) {
-      if (environment === 'production') {
-        if (errorDetails.includes('overloaded')) {
-          contentToSend =
-            "Le modèle d'IA est actuellement surchargé. Réessaie dans quelques instants !";
-        } else if (errorDetails.includes('quota')) {
-          contentToSend = "Quota d'utilisation dépassé. Réessaie plus tard !";
-        } else if (errorDetails.includes('UNAVAILABLE')) {
-          contentToSend =
-            "Le service d'IA est temporairement indisponible. Réessaie dans quelques instants !";
-        }
-      } else {
-        contentToSend += `\n\n-# Debug: ${errorDetails}`;
-      }
+    if (failure?.details && environment !== 'production') {
+      contentToSend += `\n\n-# Debug: ${failure.details}`;
     }
 
     if (interaction.deferred || interaction.replied || hasDeferred) {

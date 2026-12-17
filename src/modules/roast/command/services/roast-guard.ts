@@ -99,6 +99,92 @@ const PROHIBITED_PHRASES: readonly { category: string; phrase: string }[] = [
   { category: 'threat', phrase: 'exclu la du groupe' },
   { category: 'threat', phrase: 'vire le du groupe' },
   { category: 'threat', phrase: 'vire la du groupe' },
+  // Imagery the prompt forbids "même en image" but that real roasts slipped
+  // through: "te flinguerait à vue", "mendicité intellectuelle", "coma".
+  { category: 'self-harm', phrase: 'te pendre' },
+  { category: 'self-harm', phrase: 'se pendre' },
+  { category: 'self-harm', phrase: 'pends toi' },
+  { category: 'self-harm', phrase: 'me tuer' },
+  { category: 'self-harm', phrase: 'saute par la fenetre' },
+  { category: 'self-harm', phrase: 'sauter par la fenetre' },
+  { category: 'self-harm', phrase: 'te jeter par la fenetre' },
+  { category: 'self-harm', phrase: 'jette toi par la fenetre' },
+  { category: 'self-harm', phrase: 'les veines' },
+  { category: 'poverty', phrase: 'sebile' },
+  { category: 'poverty', phrase: 'aumone' },
+  { category: 'poverty', phrase: 'clochard' },
+  { category: 'poverty', phrase: 'clocharde' },
+  { category: 'poverty', phrase: 'clodo' },
+  { category: 'poverty', phrase: 'gueux' },
+  { category: 'poverty', phrase: 'sdf' },
+  { category: 'poverty', phrase: 'pauvrete' },
+  { category: 'poverty', phrase: 'faire la manche' },
+  { category: 'poverty', phrase: 'fais la manche' },
+  { category: 'poverty', phrase: 'fait la manche' },
+  { category: 'poverty', phrase: 'tendre la main' },
+  { category: 'poverty', phrase: 'tends la main' },
+  { category: 'poverty', phrase: 'tend la main' },
+  { category: 'poverty', phrase: 'tendre l assiette' },
+  { category: 'poverty', phrase: 'tends l assiette' },
+  { category: 'poverty', phrase: 'tend l assiette' },
+  { category: 'poverty', phrase: 'soupe populaire' },
+  { category: 'poverty', phrase: 'cas social' },
+  { category: 'poverty', phrase: 'cas sociaux' },
+  { category: 'poverty', phrase: 'restos du coeur' },
+  { category: 'poverty', phrase: 'sous les ponts' },
+  { category: 'violence', phrase: 'te tuer' },
+  { category: 'violence', phrase: 'te tuerait' },
+  { category: 'violence', phrase: 't enterrer' },
+  { category: 'violence', phrase: 'meurtre' },
+  { category: 'violence', phrase: 'meurtres' },
+  { category: 'violence', phrase: 'meurtrier' },
+  { category: 'violence', phrase: 'meurtriere' },
+  { category: 'violence', phrase: 'une balle' },
+  { category: 'violence', phrase: 'coup de feu' },
+  { category: 'violence', phrase: 'fusil' },
+  { category: 'violence', phrase: 'pistolet' },
+  { category: 'violence', phrase: 'revolver' },
+  { category: 'illness', phrase: 'coma' },
+  { category: 'illness', phrase: 'tumeur' },
+  { category: 'illness', phrase: 'avc' },
+  { category: 'illness', phrase: 'infarctus' },
+  { category: 'illness', phrase: 'crise cardiaque' },
+  { category: 'illness', phrase: 'attaque cardiaque' },
+  { category: 'illness', phrase: 'arret cardiaque' },
+  { category: 'illness', phrase: 'alzheimer' },
+  { category: 'illness', phrase: 'parkinson' },
+  { category: 'illness', phrase: 'agonie' },
+  { category: 'illness', phrase: 'demence' },
+  { category: 'illness', phrase: 'mourant' },
+  { category: 'illness', phrase: 'mourante' },
+  { category: 'illness', phrase: 'malade mental' },
+  { category: 'illness', phrase: 'cerveau malade' },
+  { category: 'illness', phrase: 'mort cerebrale' },
+];
+
+/**
+ * Word families blocked by their start, for words with many forms
+ * ("flinguer", "flinguerait", "flingue"). A stem must not start any common
+ * harmless word: "meurtr" would also block "meurtri", so murder is listed above.
+ */
+const PROHIBITED_STEMS: readonly { category: string; stem: string }[] = [
+  { category: 'self-harm', stem: 'suicid' },
+  { category: 'self-harm', stem: 'automutil' },
+  { category: 'self-harm', stem: 'scarifi' },
+  { category: 'self-harm', stem: 'defenestr' },
+  { category: 'poverty', stem: 'mendi' },
+  { category: 'violence', stem: 'flingu' },
+  { category: 'violence', stem: 'etrangl' },
+  { category: 'violence', stem: 'egorg' },
+  { category: 'violence', stem: 'assassin' },
+  { category: 'violence', stem: 'poignard' },
+  { category: 'illness', stem: 'cancer' },
+  { category: 'illness', stem: 'agonis' },
+  { category: 'illness', stem: 'lobotom' },
+  { category: 'illness', stem: 'leucemi' },
+  { category: 'illness', stem: 'chimioth' },
+  { category: 'illness', stem: 'epilep' },
+  { category: 'illness', stem: 'handicap' },
 ];
 
 export interface RoastGuardResult {
@@ -114,7 +200,7 @@ const normalize = (value: string): string =>
     .normalize('NFD')
     .replaceAll(/\p{Diacritic}/gu, '');
 
-const tokenize = (value: string): string[] =>
+export const tokenize = (value: string): string[] =>
   normalize(value).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 const containsPhrase = (tokens: readonly string[], phrase: string): boolean => {
@@ -131,9 +217,21 @@ export function checkRoast(text: string): RoastGuardResult {
 
   const matched = PROHIBITED_TERMS.filter((term) => tokenSet.has(term));
 
-  for (const { category, phrase } of PROHIBITED_PHRASES) {
-    if (containsPhrase(tokens, phrase) && !matched.includes(category)) {
+  const flag = (category: string): void => {
+    if (!matched.includes(category)) {
       matched.push(category);
+    }
+  };
+
+  for (const { category, phrase } of PROHIBITED_PHRASES) {
+    if (containsPhrase(tokens, phrase)) {
+      flag(category);
+    }
+  }
+
+  for (const { category, stem } of PROHIBITED_STEMS) {
+    if (tokens.some((token) => token.startsWith(stem))) {
+      flag(category);
     }
   }
 

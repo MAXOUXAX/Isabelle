@@ -1,10 +1,9 @@
-import { GEMINI_4_HYDROGEN } from '@/ai/models/gemini-models.wrapped.js';
+import { billedTokens } from '@/ai/billed-tokens.js';
+import { GLM_5_3_FLASH } from '@/ai/models/mistral-models.wrapped.js';
 import { createWebSearchTool } from '@/ai/tools/web-search.tool.js';
 import { config } from '@/config.js';
-import { ROAST_PROMPT } from '@/modules/roast/command/templates/roast-prompt.js';
+import { buildRoastPrompt } from '@/modules/roast/command/templates/roast-prompt.js';
 import { createLogger } from '@/utils/logger.js';
-import { extractModelVersion } from '@/utils/model-version.js';
-import type { GoogleLanguageModelOptions } from '@ai-sdk/google';
 import { generateText, isStepCount } from 'ai';
 import type { Message } from 'discord.js';
 
@@ -18,7 +17,11 @@ const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
 // Up to three rounds of web search, then a final step that must write the roast.
 const MAX_STEPS = 4;
 
+// Mistral's built-in web search doesn't run on GLM 5.3 Flash, see docs/decisions/ai-model.md.
 const webSearch = createWebSearchTool(config.EXA_API_KEY);
+const roastPrompt = buildRoastPrompt({
+  canSearchTheWeb: webSearch !== undefined,
+}).trim();
 
 interface GenerateRoastOptions {
   displayName: string;
@@ -27,8 +30,9 @@ interface GenerateRoastOptions {
 
 interface GenerateRoastResult {
   text: string;
-  modelVersion?: string;
+  modelVersion: string;
   totalTokens: number;
+  searchCount: number;
 }
 
 export async function generateRoast({
@@ -48,38 +52,40 @@ export async function generateRoast({
     .join('\n');
 
   const result = await generateText({
-    model: GEMINI_4_HYDROGEN,
+    model: GLM_5_3_FLASH,
     tools: webSearch ? { web_search: webSearch } : {},
     stopWhen: isStepCount(MAX_STEPS),
     prepareStep: ({ stepNumber }) =>
       stepNumber === MAX_STEPS - 1 ? { toolChoice: 'none' } : undefined,
-    instructions: ROAST_PROMPT.trim(),
+    instructions: roastPrompt,
     prompt:
-      `La liste des messages récents de l'utilisateur cible, ${displayName} :\n` +
+      `Les messages récents de la cible, ${displayName}, dont tu ne connais ` +
+      `pas le genre :\n` +
       preparedMessages,
-    // Kept for extractModelVersion: the AI SDK drops response bodies by default.
-    include: { responseBody: true },
-    providerOptions: {
-      google: {
-        // Enough reasoning to pick searches and sharpen punchlines, without the latency of 'high'.
-        thinkingConfig: { thinkingLevel: 'medium' },
-      } satisfies GoogleLanguageModelOptions,
-    },
+    reasoning: 'high',
+    // At its default temperature, half of GLM 5.3 Flash's roasts had an English
+    // word or a typo; at 0.6, one in five (20 roasts each, 2026-12-17).
+    temperature: 0.6,
   });
+
+  const searchCount = result.steps.reduce(
+    (count, step) => count + step.toolCalls.length,
+    0,
+  );
 
   logger.debug(
     {
       usage: result.usage,
       textLength: result.text.length,
+      searchCount,
     },
     'Generated roast result',
   );
 
-  const modelVersion = extractModelVersion(result.finalStep.response.body);
-
   return {
     text: result.text.trim(),
-    modelVersion,
-    totalTokens: result.usage.totalTokens ?? 0,
+    modelVersion: result.finalStep.response.modelId,
+    totalTokens: billedTokens(result.usage),
+    searchCount,
   };
 }

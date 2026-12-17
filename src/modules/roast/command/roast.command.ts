@@ -1,12 +1,13 @@
 import { IsabelleCommand } from '@/manager/commands/command.interface.js';
-import { requireBothUsersConsent } from '@/modules/legal/consent-helpers.js';
 import {
   MAX_ROASTS_PER_USER_PER_DAY,
   ROAST_FALLBACK_MESSAGE,
 } from '@/modules/roast/command/config/roast-config.js';
 import { handleRoastError } from '@/modules/roast/command/services/roast-error-handler.js';
 import { generateRoast } from '@/modules/roast/command/services/roast-generator.js';
+import { removeTargetGender } from '@/modules/roast/command/services/roast-gender.js';
 import { checkRoast } from '@/modules/roast/command/services/roast-guard.js';
+import { isRoastRefusal } from '@/modules/roast/command/services/roast-refusal.js';
 import {
   checkRoastQuota,
   recordRoastUsage,
@@ -71,17 +72,6 @@ export class RoastCommand implements IsabelleCommand {
 
       const user = interaction.options.getUser('cible', true);
 
-      const bothConsented = await requireBothUsersConsent(
-        interaction,
-        interaction.user.id,
-        user.id,
-        'generative-ai',
-      );
-
-      if (!bothConsented) {
-        return;
-      }
-
       if (user.bot) {
         await interaction.reply(
           'Je ne vais pas roast un bot, fini les conneries. stop!',
@@ -118,18 +108,31 @@ export class RoastCommand implements IsabelleCommand {
         messages: lastUserMessages,
       });
 
-      if (!roastResult.text) {
+      if (!roastResult.text || isRoastRefusal(roastResult.text)) {
         await interaction.editReply(
           "stop! Je n'arrive pas à me concentrer. Impossible de générer un roast pour le moment. Réessaie plus tard !",
         );
-        logger.error(
-          { roastResult },
-          'Roast generation returned no text and no error - unexpected',
-        );
+        if (roastResult.text) {
+          logger.warn(
+            {
+              textLength: roastResult.text.length,
+              modelVersion: roastResult.modelVersion,
+              targetId: user.id,
+              guildId,
+            },
+            'Model refused to roast, nothing posted and no quota used',
+          );
+        } else {
+          logger.error(
+            { roastResult },
+            'Roast generation returned no text and no error - unexpected',
+          );
+        }
         return;
       }
 
-      const guardResult = checkRoast(roastResult.text);
+      const roast = await removeTargetGender(roastResult.text);
+      const guardResult = checkRoast(roast.text);
 
       if (!guardResult.allowed) {
         logger.warn(
@@ -158,13 +161,13 @@ export class RoastCommand implements IsabelleCommand {
       const metadataNote = buildAiFooter({
         disclaimer:
           "Ce contenu a été généré par une intelligence artificielle et peut être inexact ou inapproprié. Isabelle n'est pas responsable des propos tenus.",
-        totalTokens: roastResult.totalTokens,
+        totalTokens: roastResult.totalTokens + roast.totalTokens,
         modelVersion: roastResult.modelVersion,
       });
 
       await safelySendMessage(
         interaction,
-        roastResult.text + developmentNote + metadataNote,
+        roast.text + developmentNote + metadataNote,
       );
     } catch (error) {
       logger.error({ error }, 'Failed to execute roast command');

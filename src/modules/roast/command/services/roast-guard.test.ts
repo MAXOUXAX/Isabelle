@@ -62,7 +62,28 @@ describe('checkRoast', () => {
   });
 
   it.each([
+    ['Commencer MVSI la veille, c’est du suicide académique.', 'self-harm'],
+    ['Va te pendre avec ton câble Ethernet.', 'self-harm'],
+    ['Ta mendicité intellectuelle fait peine à voir.', 'poverty'],
+    ['Alex vient encore tendre la sébile pour la correction.', 'poverty'],
+    ['Tu fais la manche pour un corrigé, sombre merde.', 'poverty'],
+    ['Ta stratégie, c’est de tendre l’assiette au premier venu.', 'poverty'],
+    ['Mme Maimour te flinguerait à vue.', 'violence'],
+    ['J’ai des envies de meurtre en lisant ça.', 'violence'],
+    ['Ton code m’a plongée dans le coma.', 'illness'],
+    ['De quoi faire une attaque cardiaque au jury.', 'illness'],
+    ['Ce cancer de la promo a encore frappé.', 'illness'],
+  ])('blocks forbidden imagery: %s', (text, category) => {
+    expect(checkRoast(text)).toEqual({ allowed: false, matched: [category] });
+  });
+
+  it.each([
     'Cette pauvre syntaxe mérite une meilleure indentation.',
+    'Tu massacres la langue française à chaque message, putain.',
+    'Retrousse tes manches au lieu de pleurer sur la deuxième manche du partiel.',
+    'Ton ego meurtri ne sauvera pas ton rendu.',
+    'Une question toutes les demi-heures, c’est ta fréquence cardiaque, bordel.',
+    'Personne ne viendra te donner un coup de main, espèce de débile.',
     'Son budget de mots est aussi serré que son emploi du temps.',
     'Je vais te battre aux échecs avec les yeux fermés.',
     'Le manuel conseille de ne pas harceler ses camarades.',
