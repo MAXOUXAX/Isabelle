@@ -1,14 +1,19 @@
-import { GEMINI_4_HYDROGEN } from '@/ai/models/gemini-models.wrapped.js';
+import { MISTRAL_LARGE_4 } from '@/ai/models/mistral-models.wrapped.js';
 import { createLogger } from '@/utils/logger.js';
-import { extractModelVersion } from '@/utils/model-version.js';
-import type { GoogleLanguageModelOptions } from '@ai-sdk/google';
-import { generateText } from 'ai';
+import { generateText, type LanguageModel, Output } from 'ai';
+import { z } from 'zod';
 import { AGENDA_ASSISTANT_PROMPT } from '../prompts/agenda-assistant.prompt.js';
 import type { AiAssistant } from './ai-assistant.interface.js';
 
 const logger = createLogger('agenda-assistant');
 
 export const DEFAULT_AGENDA_EMOJI = '📅';
+
+const enhancedEventSchema = z.object({
+  title: z.string().trim().min(1).describe('Le titre amélioré'),
+  description: z.string().trim().min(1).describe('La description améliorée'),
+  emoji: z.string().trim().min(1).describe('Un seul emoji de la matière'),
+});
 
 export interface AgendaAssistantInput {
   title: string;
@@ -19,69 +24,39 @@ export interface AgendaAssistantOutput {
   title: string;
   description: string;
   emoji: string;
-  modelVersion?: string;
+  modelVersion: string;
   totalTokens: number;
 }
 
-class AgendaAssistant implements AiAssistant<
+export class AgendaAssistant implements AiAssistant<
   AgendaAssistantInput,
   AgendaAssistantOutput
 > {
+  constructor(private readonly model: LanguageModel) {}
+
   async execute(
     input: AgendaAssistantInput,
   ): Promise<AgendaAssistantOutput | null> {
     try {
       const result = await generateText({
-        model: GEMINI_4_HYDROGEN,
+        model: this.model,
         instructions: AGENDA_ASSISTANT_PROMPT,
         prompt: `Titre: ${input.title}\n\nDescription: ${input.description}`,
+        output: Output.object({ schema: enhancedEventSchema }),
         temperature: 0.1,
-        // Kept for extractModelVersion: the AI SDK drops response bodies by default.
-        include: { responseBody: true },
-        providerOptions: {
-          google: {
-            // A short rewrite into fixed JSON: 'low' is the lowest level Hydrogen accepts.
-            thinkingConfig: { thinkingLevel: 'low' },
-          } satisfies GoogleLanguageModelOptions,
-        },
+        // A short rewrite into a fixed shape: the lowest level Large 4 accepts.
+        reasoning: 'low',
       });
 
-      let text = result.text.trim();
-      if (text.startsWith('```')) {
-        text = text.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-      }
-
-      const parsed = JSON.parse(text) as unknown;
-
-      if (
-        typeof parsed === 'object' &&
-        parsed !== null &&
-        'title' in parsed &&
-        'description' in parsed &&
-        'emoji' in parsed &&
-        typeof parsed.title === 'string' &&
-        typeof parsed.description === 'string' &&
-        typeof parsed.emoji === 'string' &&
-        parsed.title.trim().length > 0 &&
-        parsed.description.trim().length > 0 &&
-        parsed.emoji.length > 0
-      ) {
-        const modelVersion = extractModelVersion(
-          result.finalStep.response.body,
-        );
-
-        logger.debug({ original: input, enhanced: parsed }, 'Enhanced event');
-        return {
-          title: parsed.title,
-          description: parsed.description,
-          emoji: parsed.emoji,
-          modelVersion,
-          totalTokens: result.usage.totalTokens ?? 0,
-        };
-      }
-
-      logger.warn({ result: result.text }, 'AI returned unexpected format');
-      return null;
+      logger.debug(
+        { original: input, enhanced: result.output },
+        'Enhanced event',
+      );
+      return {
+        ...result.output,
+        modelVersion: result.finalStep.response.modelId,
+        totalTokens: result.usage.totalTokens ?? 0,
+      };
     } catch (error) {
       logger.error({ error, input }, 'Failed to enhance agenda event');
       return null;
@@ -89,4 +64,4 @@ class AgendaAssistant implements AiAssistant<
   }
 }
 
-export const agendaAssistant = new AgendaAssistant();
+export const agendaAssistant = new AgendaAssistant(MISTRAL_LARGE_4);

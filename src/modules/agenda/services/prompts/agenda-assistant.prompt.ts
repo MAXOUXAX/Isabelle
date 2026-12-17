@@ -34,13 +34,4 @@ FORMAT DU TITRE:
 - Le titre DOIT commencer par la matière détectée, suivie de " : "
 - Format cible: "<Matière> : <intitulé court>"
 - Le début doit être cohérent entre événements (ex: "Droit : ...", "Anglais : ...")
-- Ne pas commencer par le type d'événement (ex: "Devoir ...", "Examen ...") sauf si la matière est introuvable dans le contenu
-
-Tu dois OBLIGATOIREMENT retourner un objet JSON valide avec cette structure exacte:
-{
-  "title": "Le titre amélioré",
-  "description": "La description améliorée",
-  "emoji": "🔤"
-}
-
-NE RETOURNE RIEN D'AUTRE QUE LE JSON. Pas de markdown, pas d'explication.`;
+- Ne pas commencer par le type d'événement (ex: "Devoir ...", "Examen ...") sauf si la matière est introuvable dans le contenu`;
