@@ -23,10 +23,8 @@ function afterRetries(error: unknown): RetryError {
 describe('classifyMistralError', () => {
   it('reports a rejected key', () => {
     expect(
-      classifyMistralError(
-        mistralError(401, '{"detail":"Unauthorized","request_id":"abc"}'),
-      ),
-    ).toEqual({ kind: 'invalid-key', details: 'HTTP 401 - Unauthorized' });
+      classifyMistralError(mistralError(401, '{"detail":"Invalid API Key"}\n')),
+    ).toEqual({ kind: 'invalid-key', details: 'HTTP 401 - Invalid API Key' });
   });
 
   it.each(['2300', '2308', 2314])(
