@@ -5,6 +5,7 @@ import {
 } from '@/modules/roast/command/config/roast-config.js';
 import { handleRoastError } from '@/modules/roast/command/services/roast-error-handler.js';
 import { generateRoast } from '@/modules/roast/command/services/roast-generator.js';
+import { removeTargetGender } from '@/modules/roast/command/services/roast-gender.js';
 import { checkRoast } from '@/modules/roast/command/services/roast-guard.js';
 import { isRoastRefusal } from '@/modules/roast/command/services/roast-refusal.js';
 import {
@@ -130,7 +131,8 @@ export class RoastCommand implements IsabelleCommand {
         return;
       }
 
-      const guardResult = checkRoast(roastResult.text);
+      const roast = await removeTargetGender(roastResult.text);
+      const guardResult = checkRoast(roast.text);
 
       if (!guardResult.allowed) {
         logger.warn(
@@ -159,13 +161,13 @@ export class RoastCommand implements IsabelleCommand {
       const metadataNote = buildAiFooter({
         disclaimer:
           "Ce contenu a été généré par une intelligence artificielle et peut être inexact ou inapproprié. Isabelle n'est pas responsable des propos tenus.",
-        totalTokens: roastResult.totalTokens,
+        totalTokens: roastResult.totalTokens + roast.totalTokens,
         modelVersion: roastResult.modelVersion,
       });
 
       await safelySendMessage(
         interaction,
-        roastResult.text + developmentNote + metadataNote,
+        roast.text + developmentNote + metadataNote,
       );
     } catch (error) {
       logger.error({ error }, 'Failed to execute roast command');
