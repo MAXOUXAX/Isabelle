@@ -1,0 +1,1 @@
+DROP TABLE `audit_legal_consent`;

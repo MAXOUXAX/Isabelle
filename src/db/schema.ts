@@ -21,23 +21,6 @@ const base = () => {
   };
 };
 
-// This table will store everytime a user has consented or denied a legal scope
-// This is why the unicity is on userId + scope + createdAt, to keep a history of their choices for legal audit purposes
-export const auditLegalConsent = sqliteTable(
-  'audit_legal_consent',
-  {
-    id: int('id').primaryKey({ autoIncrement: true }),
-    userId: text('user_id').notNull(),
-    scope: text('scope').notNull(),
-    consented: int('consented').notNull(),
-    ...base(),
-  },
-  (t) => [
-    unique().on(t.userId, t.scope, t.createdAt),
-    index('audit_legal_consent_user_created_idx').on(t.userId, t.createdAt),
-  ],
-);
-
 export const guildConfigs = sqliteTable('guild_configs', {
   id: text('guild_id').primaryKey().notNull(),
   config: text('config', { mode: 'json' }).$type<GuildConfig>().notNull(),
