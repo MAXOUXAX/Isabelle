@@ -2,10 +2,11 @@
  * Sends real roasts and agenda rewrites to Mistral, through the bot's own
  * code, to check the key, the model and the roast prompt end to end.
  *
- *   MISTRAL_API_KEY=... npx tsx bin/try-mistral.ts [roasts] [agendas]
+ *   MISTRAL_API_KEY=... [EXA_API_KEY=...] npx tsx bin/try-mistral.ts [roasts] [agendas]
  *
  * Both counts default to 1. The roasts take turns on a few realistic message
- * histories; each prints its latency, refusal and guard verdicts, and footer.
+ * histories; each prints its latency, web searches, refusal and guard
+ * verdicts, and footer. Without EXA_API_KEY, the roasts don't search the web.
  */
 import type { Message } from 'discord.js';
 
@@ -30,9 +31,20 @@ const { isRoastRefusal } =
   await import('@/modules/roast/command/services/roast-refusal.js');
 const { buildAiFooter } = await import('@/utils/ai-footer.js');
 
-const [roastCount, agendaCount] = process.argv
-  .slice(2, 4)
-  .map((value) => Number.parseInt(value, 10));
+function parseCount(value: string | undefined): number {
+  if (value === undefined) {
+    return 1;
+  }
+  const count = Number(value);
+  if (!Number.isInteger(count) || count < 0) {
+    console.error(`Expected a count of 0 or more, got "${value}".`);
+    process.exit(1);
+  }
+  return count;
+}
+
+const roastCount = parseCount(process.argv[2]);
+const agendaCount = parseCount(process.argv[3]);
 
 async function timed<T>(call: () => Promise<T>): Promise<T> {
   const startedAt = performance.now();
@@ -91,7 +103,7 @@ const AGENDA_EVENTS = [
   },
 ];
 
-for (let index = 0; index < (roastCount || 1); index++) {
+for (let index = 0; index < roastCount; index++) {
   const target = ROAST_TARGETS[index % ROAST_TARGETS.length];
   console.log(
     `\n--- Roast ${(index + 1).toString()}: ${target.displayName} ---`,
@@ -105,6 +117,7 @@ for (let index = 0; index < (roastCount || 1); index++) {
         ),
       }),
     );
+    console.log('Web searches:', roast.searchCount);
     console.log('Refusal:', isRoastRefusal(roast.text));
     console.log('Output guard:', checkRoast(roast.text));
     console.log(
@@ -120,7 +133,7 @@ for (let index = 0; index < (roastCount || 1); index++) {
   }
 }
 
-for (let index = 0; index < (agendaCount || 1); index++) {
+for (let index = 0; index < agendaCount; index++) {
   const event = AGENDA_EVENTS[index % AGENDA_EVENTS.length];
   console.log(`\n--- Agenda ${(index + 1).toString()}: ${event.title} ---`);
   const agenda = await timed(() => agendaAssistant.execute(event));
