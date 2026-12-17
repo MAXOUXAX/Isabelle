@@ -1,8 +1,11 @@
 /**
- * Sends one real roast and one real agenda rewrite to Mistral, through the
- * bot's own code, to check the key and the model end to end.
+ * Sends real roasts and agenda rewrites to Mistral, through the bot's own
+ * code, to check the key, the model and the roast prompt end to end.
  *
- *   MISTRAL_API_KEY=... LOG_LEVEL=debug npx tsx bin/try-mistral.ts
+ *   MISTRAL_API_KEY=... npx tsx bin/try-mistral.ts [roasts] [agendas]
+ *
+ * Both counts default to 1. The roasts take turns on a few realistic message
+ * histories; each prints its latency, refusal and guard verdicts, and footer.
  */
 import type { Message } from 'discord.js';
 
@@ -23,7 +26,13 @@ const { agendaAssistant } =
 const { classifyMistralError } = await import('@/ai/mistral-error.js');
 const { checkRoast } =
   await import('@/modules/roast/command/services/roast-guard.js');
+const { isRoastRefusal } =
+  await import('@/modules/roast/command/services/roast-refusal.js');
 const { buildAiFooter } = await import('@/utils/ai-footer.js');
+
+const [roastCount, agendaCount] = process.argv
+  .slice(2, 4)
+  .map((value) => Number.parseInt(value, 10));
 
 async function timed<T>(call: () => Promise<T>): Promise<T> {
   const startedAt = performance.now();
@@ -43,42 +52,77 @@ function fakeMessage(content: string, minutesAgo: number): Message {
   } as unknown as Message;
 }
 
-console.log('\n--- Roast ---');
-try {
-  const roast = await timed(() =>
-    generateRoast({
-      displayName: 'Alex',
-      messages: [
-        fakeMessage(
-          "j'ai encore rien compris au TP de Système, quelqu'un a la correction ?",
-          90,
-        ),
-        fakeMessage(
-          'le partiel de GRO était trop dur, j’ai fini en 20 minutes',
-          60,
-        ),
-        fakeMessage('qui vient au bar ce soir ? je paie pas', 5),
-      ],
-    }),
-  );
-  console.log('Output guard:', checkRoast(roast.text));
-  console.log(
-    roast.text +
-      buildAiFooter({
-        disclaimer: 'Footer as the bot posts it.',
-        totalTokens: roast.totalTokens,
-        modelVersion: roast.modelVersion,
-      }),
-  );
-} catch (error) {
-  console.log('Failed:', classifyMistralError(error));
-}
+const ROAST_TARGETS: { displayName: string; messages: string[] }[] = [
+  {
+    displayName: 'Alex',
+    messages: [
+      "j'ai encore rien compris au TP de Système, quelqu'un a la correction ?",
+      'le partiel de GRO était trop dur, j’ai fini en 20 minutes',
+      'qui vient au bar ce soir ? je paie pas',
+    ],
+  },
+  {
+    displayName: 'Camille',
+    messages: [
+      'jsp pk mon code compile pas en compil, ya une erreur de segmentation',
+      'quelqun a les slides de MOCI ? jai dormi pendant tout le cours',
+      'le rendu de crypto c pour quand deja ??',
+      'franchement l’anglais ça sert a rien on code en python',
+    ],
+  },
+  {
+    displayName: 'Théo',
+    messages: [
+      'je commence le projet de MVSI ce soir, le rendu est demain 8h tkt',
+      'chatgpt m’a dit que la preuve était bonne donc elle est bonne',
+      'c’est quoi la différence entre un graphe et un arbre déjà ?',
+    ],
+  },
+];
 
-console.log('\n--- Agenda ---');
-const agenda = await timed(() =>
-  agendaAssistant.execute({
+const AGENDA_EVENTS = [
+  {
     title: 'devoir droit',
     description: 'lire le contrat de travail et répondre aux 3 questions',
-  }),
-);
-console.log(agenda ?? 'null: the call failed, see the logs above');
+  },
+  {
+    title: 'exam anglais',
+    description: 'oral de 10 min, présenter un article tech',
+  },
+];
+
+for (let index = 0; index < (roastCount || 1); index++) {
+  const target = ROAST_TARGETS[index % ROAST_TARGETS.length];
+  console.log(
+    `\n--- Roast ${(index + 1).toString()}: ${target.displayName} ---`,
+  );
+  try {
+    const roast = await timed(() =>
+      generateRoast({
+        displayName: target.displayName,
+        messages: target.messages.map((content, position) =>
+          fakeMessage(content, (target.messages.length - position) * 30),
+        ),
+      }),
+    );
+    console.log('Refusal:', isRoastRefusal(roast.text));
+    console.log('Output guard:', checkRoast(roast.text));
+    console.log(
+      roast.text +
+        buildAiFooter({
+          disclaimer: 'Footer as the bot posts it.',
+          totalTokens: roast.totalTokens,
+          modelVersion: roast.modelVersion,
+        }),
+    );
+  } catch (error) {
+    console.log('Failed:', classifyMistralError(error));
+  }
+}
+
+for (let index = 0; index < (agendaCount || 1); index++) {
+  const event = AGENDA_EVENTS[index % AGENDA_EVENTS.length];
+  console.log(`\n--- Agenda ${(index + 1).toString()}: ${event.title} ---`);
+  const agenda = await timed(() => agendaAssistant.execute(event));
+  console.log(agenda ?? 'null: the call failed, see the logs above');
+}
