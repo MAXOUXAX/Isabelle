@@ -66,11 +66,14 @@ describe('classifyMistralError', () => {
   it('leaves other API errors unclassified but keeps their details', () => {
     expect(
       classifyMistralError(
-        mistralError(400, '{"message":"Invalid model","code":"3051"}'),
+        mistralError(
+          400,
+          '{"object":"error","message":"Invalid model: mistral-large-9-9","type":"invalid_model","param":null,"code":"1500","raw_status_code":400}',
+        ),
       ),
     ).toEqual({
       kind: 'unknown',
-      details: 'HTTP 400 - code 3051 - Invalid model',
+      details: 'HTTP 400 - code 1500 - Invalid model: mistral-large-9-9',
     });
   });
 
