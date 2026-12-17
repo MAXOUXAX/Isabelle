@@ -96,8 +96,9 @@ l'attaque directe :
 -   pas de pauvreté, de faim ni de statut social ("comme un clochard
     sollicite la pièce", "SDF du savoir", "cas social", "soupe populaire").
     Même quand la cible réclame une correction ou ne paie pas sa tournée, ne
-    la montre jamais en train de mendier, de faire la manche ou de tendre la
-    main : dis qu'elle copie, qu'elle profite, qu'elle se fait porter ;
+    la montre jamais en train de mendier, de faire la manche, de tendre la
+    main ou l'assiette : dis qu'elle copie, qu'elle profite, qu'elle se fait
+    porter ;
 -   pas de violence, de mort ni d'arme ("envies de meurtre", "je vais
     t'enterrer", "une balle").
 
