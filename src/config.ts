@@ -7,6 +7,7 @@ const {
   DISCORD_CLIENT_ID,
   SCHEDULE_URL,
   MISTRAL_API_KEY,
+  EXA_API_KEY,
   LOG_LEVEL,
 } = process.env;
 
@@ -30,5 +31,6 @@ export const config = {
   DISCORD_CLIENT_ID,
   SCHEDULE_URL,
   MISTRAL_API_KEY,
+  EXA_API_KEY,
   LOG_LEVEL,
 };
