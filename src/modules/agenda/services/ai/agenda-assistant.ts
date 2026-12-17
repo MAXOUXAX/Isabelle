@@ -1,4 +1,4 @@
-import { MISTRAL_LARGE_4 } from '@/ai/models/mistral-models.wrapped.js';
+import { GLM_5_3_FLASH } from '@/ai/models/mistral-models.wrapped.js';
 import { createLogger } from '@/utils/logger.js';
 import { generateText, type LanguageModel, Output } from 'ai';
 import { z } from 'zod';
@@ -44,7 +44,7 @@ export class AgendaAssistant implements AiAssistant<
         prompt: `Titre: ${input.title}\n\nDescription: ${input.description}`,
         output: Output.object({ schema: enhancedEventSchema }),
         temperature: 0.1,
-        // A short rewrite into a fixed shape: the lowest level Large 4 accepts.
+        // GLM 5.3 Flash's lowest level: it then answers without thinking.
         reasoning: 'low',
       });
 
@@ -64,4 +64,4 @@ export class AgendaAssistant implements AiAssistant<
   }
 }
 
-export const agendaAssistant = new AgendaAssistant(MISTRAL_LARGE_4);
+export const agendaAssistant = new AgendaAssistant(GLM_5_3_FLASH);

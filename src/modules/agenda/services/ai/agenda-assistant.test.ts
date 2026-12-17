@@ -25,7 +25,7 @@ function modelAnswering(text: string): MockLanguageModelV4 {
       outputTokens: { total: 42, text: 30, reasoning: 12 },
     },
     warnings: [],
-    response: { modelId: 'mistral-large-4-0' },
+    response: { modelId: 'zai-glm-5-3-flash' },
   };
   return new MockLanguageModelV4({ doGenerate: result });
 }
@@ -46,7 +46,7 @@ describe('AgendaAssistant', () => {
       title: 'Droit : lecture du contrat',
       description: 'Lire le contrat.',
       emoji: '⚖️',
-      modelVersion: 'mistral-large-4-0',
+      modelVersion: 'zai-glm-5-3-flash',
       totalTokens: 342,
     });
   });

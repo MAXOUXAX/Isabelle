@@ -1,10 +1,8 @@
 /**
  * Sends one real roast and one real agenda rewrite to Mistral, through the
- * bot's own code, to check the key, the model and the web search end to end.
+ * bot's own code, to check the key and the model end to end.
  *
  *   MISTRAL_API_KEY=... LOG_LEVEL=debug npx tsx bin/try-mistral.ts
- *
- * The roast's debug log line "Generated roast result" counts the web searches.
  */
 import type { Message } from 'discord.js';
 

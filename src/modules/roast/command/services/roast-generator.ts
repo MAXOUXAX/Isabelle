@@ -1,7 +1,6 @@
-import { MISTRAL_LARGE_4_CONVERSATION } from '@/ai/models/mistral-models.wrapped.js';
+import { GLM_5_3_FLASH } from '@/ai/models/mistral-models.wrapped.js';
 import { ROAST_PROMPT } from '@/modules/roast/command/templates/roast-prompt.js';
 import { createLogger } from '@/utils/logger.js';
-import { mistral } from '@ai-sdk/mistral';
 import { generateText } from 'ai';
 import type { Message } from 'discord.js';
 
@@ -40,16 +39,11 @@ export async function generateRoast({
     .join('\n');
 
   const result = await generateText({
-    model: MISTRAL_LARGE_4_CONVERSATION,
-    // Mistral runs the searches on its side, all within this one call.
-    tools: { web_search: mistral.tools.webSearch() },
+    model: GLM_5_3_FLASH,
     instructions: ROAST_PROMPT.trim(),
     prompt:
       `La liste des messages récents de l'utilisateur cible, ${displayName} :\n` +
       preparedMessages,
-    // 'medium' is accepted by the API, but Large 4 then refused the roast prompt
-    // 3 times out of 3 (2026-12-17). The SDK would also silently send 'high'
-    // for it on this endpoint, as it only knows 'none' and 'high' there.
     reasoning: 'high',
   });
 
@@ -57,8 +51,6 @@ export async function generateRoast({
     {
       usage: result.usage,
       textLength: result.text.length,
-      searches: result.toolCalls.length,
-      sources: result.sources.length,
     },
     'Generated roast result',
   );
