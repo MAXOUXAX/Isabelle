@@ -5,8 +5,8 @@
  *   MISTRAL_API_KEY=... [EXA_API_KEY=...] npx tsx bin/try-mistral.ts [roasts] [agendas]
  *
  * Both counts default to 1. The roasts take turns on a few realistic message
- * histories; each prints its latency, web searches, refusal and guard
- * verdicts, and footer. Without EXA_API_KEY, the roasts don't search the web.
+ * histories; each prints its latency, web searches, refusal verdict, the
+ * gender fix's replacements and latency, guard verdict, and footer. Without EXA_API_KEY, the roasts don't search the web.
  */
 import type { Message } from 'discord.js';
 
@@ -27,6 +27,8 @@ const { agendaAssistant } =
 const { classifyMistralError } = await import('@/ai/mistral-error.js');
 const { checkRoast } =
   await import('@/modules/roast/command/services/roast-guard.js');
+const { removeTargetGender } =
+  await import('@/modules/roast/command/services/roast-gender.js');
 const { isRoastRefusal } =
   await import('@/modules/roast/command/services/roast-refusal.js');
 const { buildAiFooter } = await import('@/utils/ai-footer.js');
@@ -119,12 +121,22 @@ for (let index = 0; index < roastCount; index++) {
     );
     console.log('Web searches:', roast.searchCount);
     console.log('Refusal:', isRoastRefusal(roast.text));
-    console.log('Output guard:', checkRoast(roast.text));
+    console.log('Draft before the gender fix:\n' + roast.text);
+    const fixed = await timed(() => removeTargetGender(roast.text));
+    for (const { from, to } of fixed.replacements) {
+      const skipped = fixed.skipped.some(
+        (replacement) => replacement.from === from,
+      );
+      console.log(
+        `Gender fix${skipped ? ' (skipped)' : ''}: "${from}" -> "${to}"`,
+      );
+    }
+    console.log('Output guard:', checkRoast(fixed.text));
     console.log(
-      roast.text +
+      fixed.text +
         buildAiFooter({
           disclaimer: 'Footer as the bot posts it.',
-          totalTokens: roast.totalTokens,
+          totalTokens: roast.totalTokens + fixed.totalTokens,
           modelVersion: roast.modelVersion,
         }),
     );
