@@ -25,7 +25,7 @@ export class InteractionManager {
     let handler = this.handlers.get(customId);
 
     if (!handler) {
-      // Try prefix matching for handlers that use prefixes (e.g., "consent" matches "consent-generative-ai-decline")
+      // Try prefix matching for handlers that use prefixes (e.g., "agenda-modal" matches "agenda-modal:edit:<eventId>")
       logger.debug(
         `No exact match found, attempting prefix matching for customId: "${customId}"`,
       );

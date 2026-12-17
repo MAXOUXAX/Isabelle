@@ -3,9 +3,6 @@ import { AgendaModule } from '@/modules/agenda/agenda.module.js';
 import { AutomaticResponsesModule } from '@/modules/automatic-responses/automatic-responses.module.js';
 import { BirthdayModule } from '@/modules/birthdays/birthday.module.js';
 import { CoreModule } from '@/modules/core/core.module.js';
-import { legalManager } from '@/modules/legal/legal.manager.js';
-import { LegalModule } from '@/modules/legal/legal.module.js';
-import { generativeAi } from '@/modules/legal/prompts/generative-ai.prompt.js';
 import { moduleManager } from '@/modules/module-manager.js';
 import { RemindersModule } from '@/modules/reminders/reminders.module.js';
 import { RoastModule } from '@/modules/roast/roast.module.js';
@@ -47,7 +44,6 @@ client.on(Events.ShardError, (error, shardId) => {
 
 const MODULES: IsabelleModule[] = [
   new CoreModule(),
-  new LegalModule(),
   new HotPotato(),
   new AutomaticResponsesModule(),
   new AgendaModule(),
@@ -120,9 +116,6 @@ client.once(Events.ClientReady, () => {
       { userTag: client.user?.tag, userId: client.user?.id },
       "Connected to Discord's Gateway! 🎉",
     );
-
-    logger.info('Registering legal consent scopes...');
-    registerLegalScopes();
 
     logger.info('Initializing modules...');
     await moduleManager.initializeModules();
@@ -288,10 +281,6 @@ client.on(Events.InteractionCreate, (interaction) => {
 
 await configManager.init();
 await client.login(config.DISCORD_TOKEN);
-
-function registerLegalScopes() {
-  legalManager.registerConsentScope(generativeAi);
-}
 
 client.on(Events.GuildCreate, (guild) => {
   voidAndTrackError(
