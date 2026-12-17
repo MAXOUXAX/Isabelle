@@ -1,3 +1,4 @@
+import { billedTokens } from '@/ai/billed-tokens.js';
 import { GLM_5_3_FLASH } from '@/ai/models/mistral-models.wrapped.js';
 import { createLogger } from '@/utils/logger.js';
 import { generateText, type LanguageModel, Output } from 'ai';
@@ -55,7 +56,7 @@ export class AgendaAssistant implements AiAssistant<
       return {
         ...result.output,
         modelVersion: result.finalStep.response.modelId,
-        totalTokens: result.usage.totalTokens ?? 0,
+        totalTokens: billedTokens(result.usage),
       };
     } catch (error) {
       logger.error({ error, input }, 'Failed to enhance agenda event');

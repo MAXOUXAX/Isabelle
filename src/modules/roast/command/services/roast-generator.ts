@@ -1,3 +1,4 @@
+import { billedTokens } from '@/ai/billed-tokens.js';
 import { GLM_5_3_FLASH } from '@/ai/models/mistral-models.wrapped.js';
 import { ROAST_PROMPT } from '@/modules/roast/command/templates/roast-prompt.js';
 import { createLogger } from '@/utils/logger.js';
@@ -58,6 +59,6 @@ export async function generateRoast({
   return {
     text: result.text.trim(),
     modelVersion: result.finalStep.response.modelId,
-    totalTokens: result.usage.totalTokens ?? 0,
+    totalTokens: billedTokens(result.usage),
   };
 }

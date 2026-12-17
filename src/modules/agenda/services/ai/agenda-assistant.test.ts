@@ -8,7 +8,10 @@ vi.mock('@/utils/logger.js', () => ({
 
 type GenerateResult = Awaited<ReturnType<MockLanguageModelV4['doGenerate']>>;
 
-function modelAnswering(text: string): MockLanguageModelV4 {
+function modelAnswering(
+  text: string,
+  rawUsage?: Record<string, number>,
+): MockLanguageModelV4 {
   const result: GenerateResult = {
     content: [
       { type: 'reasoning', text: 'Matière : droit.' },
@@ -23,6 +26,7 @@ function modelAnswering(text: string): MockLanguageModelV4 {
         cacheWrite: undefined,
       },
       outputTokens: { total: 42, text: 30, reasoning: 12 },
+      raw: rawUsage,
     },
     warnings: [],
     response: { modelId: 'zai-glm-5-3-flash' },
@@ -49,6 +53,17 @@ describe('AgendaAssistant', () => {
       modelVersion: 'zai-glm-5-3-flash',
       totalTokens: 342,
     });
+  });
+
+  it('reports the total Mistral bills when it differs from the SDK sum', async () => {
+    const model = modelAnswering(
+      JSON.stringify({ title: 'Droit', description: 'x', emoji: '⚖️' }),
+      { prompt_tokens: 300, completion_tokens: 42, total_tokens: 350 },
+    );
+
+    await expect(
+      new AgendaAssistant(model).execute(input),
+    ).resolves.toMatchObject({ totalTokens: 350 });
   });
 
   it('asks the model for a JSON schema instead of free text', async () => {
