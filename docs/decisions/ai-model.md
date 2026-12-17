@@ -25,6 +25,20 @@ Mistral rejects its built-in connectors for this model (error code 3004), but
 the model supports function calling, so the roast searches the web through
 our own Exa tool, [`web-search.tool.ts`](../../src/ai/tools/web-search.tool.ts).
 
+## Removing the target's gender in a second pass
+
+Even with epicene insults in the prompt, 8 or 9 roasts out of 10 gendered the
+target ("ta vie d'étudiante", "il t'a vu") or hesitated out loud ("inscrite…
+pardon, inscrit"). A second call,
+[`roast-gender.ts`](../../src/modules/roast/command/services/roast-gender.ts),
+lists the exact spans to replace and the code applies them, so the insults,
+structure and Markdown can't change. Asking the model to rewrite the whole roast
+would risk all three.
+
+It runs at `reasoning: 'high'`: at `low`, half the roasts kept a masculine
+agreement. On 10 real roasts, it adds about 5.4 s (1.5 to 11 s) and 2,700
+tokens, and left a borderline form in 1 or 2 of them.
+
 ## Rule: no preview or labs models
 
 Mistral's preview and labs models ignore the "no training" setting, so the
