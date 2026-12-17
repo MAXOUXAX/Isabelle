@@ -46,6 +46,9 @@ export async function generateRoast({
       `La liste des messages récents de l'utilisateur cible, ${displayName} :\n` +
       preparedMessages,
     reasoning: 'high',
+    // At its default temperature, half of GLM 5.3 Flash's roasts had an English
+    // word or a typo; at 0.6, one in five (20 roasts each, 2026-12-17).
+    temperature: 0.6,
   });
 
   logger.debug(
