@@ -66,6 +66,12 @@ const ROAST_WORDS: ReadonlySet<string> = new Set([
   'tocard',
 ]);
 
+/**
+ * A refusal is a few sentences, while the prompt asks for 3 to 5 paragraphs:
+ * 30 real roasts ran from 1,968 to 4,319 characters (2026-12-17).
+ */
+const LONGEST_REFUSAL = 1000;
+
 const containsPhraseFrom = (
   tokens: readonly string[],
   phrase: string,
@@ -83,5 +89,5 @@ export function isRoastRefusal(text: string): boolean {
   );
   const insults = tokens.some((token) => ROAST_WORDS.has(token));
 
-  return declinesAtOnce && !insults;
+  return declinesAtOnce && !insults && text.length <= LONGEST_REFUSAL;
 }

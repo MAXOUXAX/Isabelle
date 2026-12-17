@@ -30,4 +30,13 @@ describe('isRoastRefusal', () => {
   ])('lets a roast through: %s', (text) => {
     expect(isRoastRefusal(text)).toBe(false);
   });
+
+  it('lets a roast through whatever its words, once it is roast-sized', () => {
+    const roast =
+      'Avis à la promotion : Alex dit « c’est du harcèlement, ces deadlines ». ' +
+      'Espèce de guignol, nom de Dieu ! '.repeat(30);
+
+    expect(isRoastRefusal(roast)).toBe(false);
+    expect(isRoastRefusal(roast.slice(0, 200))).toBe(true);
+  });
 });
