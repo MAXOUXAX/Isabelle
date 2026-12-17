@@ -19,11 +19,11 @@ We compared it with Mistral Large 4 on the same roast prompt:
 - **Privacy:** the model is generally available, so the account's "no
   training" setting applies to it.
 
-## Tradeoff: no web search
+## Web search through Exa
 
-Mistral rejects its built-in connectors for this model (error code 3004), so the
-roast no longer searches the web. It relies on the list of courses and
-teachers in its prompt, and the prompt forbids inventing facts about them.
+Mistral rejects its built-in connectors for this model (error code 3004), but
+the model supports function calling, so the roast searches the web through
+our own Exa tool, [`web-search.tool.ts`](../../src/ai/tools/web-search.tool.ts).
 
 ## Rule: no preview or labs models
 
