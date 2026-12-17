@@ -43,7 +43,8 @@ export async function generateRoast({
     model: GLM_5_3_FLASH,
     instructions: ROAST_PROMPT.trim(),
     prompt:
-      `La liste des messages récents de l'utilisateur cible, ${displayName} :\n` +
+      `Les messages récents de la cible, ${displayName}, dont tu ne connais ` +
+      `pas le genre :\n` +
       preparedMessages,
     reasoning: 'high',
     // At its default temperature, half of GLM 5.3 Flash's roasts had an English
