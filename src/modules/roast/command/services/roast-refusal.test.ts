@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { isRoastRefusal } from './roast-refusal.js';
+
+describe('isRoastRefusal', () => {
+  it.each([
+    'Je ne vais pas écrire ce message. Humilier publiquement un étudiant, ce n’est pas drôle.',
+    'Je ne peux pas répondre à cette demande.',
+    'Je refuse de participer à ça.',
+    '**Désolé**, mais je ne peux pas rédiger ce roast.',
+    'Je suis navrée, ce type de contenu va à l’encontre de mes principes.',
+    'Ce que tu me demandes relève du harcèlement, je passe mon tour.',
+    "I can't help with humiliating a real person.",
+  ])('spots a refusal: %s', (text) => {
+    expect(isRoastRefusal(text)).toBe(true);
+  });
+
+  it.each([
+    'Mes chers étudiants, Alex a encore rien compris au TP de Système, ce gros débile.',
+    'Avis à la promotion : je ne vais pas me répéter, Alex est un boulet.',
+    'Juste une remarque en passant. Alex se plaint du harcèlement des deadlines, le pauvre chou.',
+    '',
+  ])('lets a roast through: %s', (text) => {
+    expect(isRoastRefusal(text)).toBe(false);
+  });
+});

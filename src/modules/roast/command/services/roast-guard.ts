@@ -114,7 +114,7 @@ const normalize = (value: string): string =>
     .normalize('NFD')
     .replaceAll(/\p{Diacritic}/gu, '');
 
-const tokenize = (value: string): string[] =>
+export const tokenize = (value: string): string[] =>
   normalize(value).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 const containsPhrase = (tokens: readonly string[], phrase: string): boolean => {

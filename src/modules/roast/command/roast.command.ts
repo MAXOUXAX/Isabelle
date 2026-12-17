@@ -6,6 +6,7 @@ import {
 import { handleRoastError } from '@/modules/roast/command/services/roast-error-handler.js';
 import { generateRoast } from '@/modules/roast/command/services/roast-generator.js';
 import { checkRoast } from '@/modules/roast/command/services/roast-guard.js';
+import { isRoastRefusal } from '@/modules/roast/command/services/roast-refusal.js';
 import {
   checkRoastQuota,
   recordRoastUsage,
@@ -106,14 +107,21 @@ export class RoastCommand implements IsabelleCommand {
         messages: lastUserMessages,
       });
 
-      if (!roastResult.text) {
+      if (!roastResult.text || isRoastRefusal(roastResult.text)) {
         await interaction.editReply(
           "stop! Je n'arrive pas à me concentrer. Impossible de générer un roast pour le moment. Réessaie plus tard !",
         );
-        logger.error(
-          { roastResult },
-          'Roast generation returned no text and no error - unexpected',
-        );
+        if (roastResult.text) {
+          logger.warn(
+            { roastResult, targetId: user.id, guildId },
+            'Model refused to roast, nothing posted and no quota used',
+          );
+        } else {
+          logger.error(
+            { roastResult },
+            'Roast generation returned no text and no error - unexpected',
+          );
+        }
         return;
       }
 
