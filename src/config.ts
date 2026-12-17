@@ -8,7 +8,6 @@ const {
   SCHEDULE_URL,
   GOOGLE_GENERATIVE_AI_API_KEY,
   MISTRAL_API_KEY,
-  EXA_API_KEY,
   LOG_LEVEL,
 } = process.env;
 
@@ -40,6 +39,5 @@ export const config = {
   SCHEDULE_URL,
   GOOGLE_GENERATIVE_AI_API_KEY,
   MISTRAL_API_KEY,
-  EXA_API_KEY,
   LOG_LEVEL,
 };
